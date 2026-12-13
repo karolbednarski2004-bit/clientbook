@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Client Book</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--fg:#1c1b19;--mut:#6f6a62;--line:#e4e0d8;--acc:#7a1f2b;--ok:#2f6b3f;--warn:#a5641a;--bad:#a3262f}
+@media (prefers-color-scheme:dark){:root{--bg:#141312;--card:#1e1d1b;--fg:#eeebe5;--mut:#a39d93;--line:#34312c;--acc:#d4707c;--ok:#6fbf83;--warn:#e0a55c;--bad:#e5727b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h1{font-size:18px;margin:0 12px 0 0;letter-spacing:.2px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+main{padding:14px max(16px,env(safe-area-inset-left));max-width:1100px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat b{display:block;font-size:20px}
+.stat span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.list{display:grid;gap:8px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.c .n{font-weight:600}
+.c .u{color:var(--mut);font-size:13px;min-width:0;overflow-wrap:anywhere}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.due.over{color:var(--bad);font-weight:600}.due.today{color:var(--warn);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);width:min(640px,94vw);padding:0}
+dialog::backdrop{background:#0006}
+.dh{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.db{padding:14px 16px;display:grid;gap:10px;max-height:70vh;overflow:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.g2{grid-template-columns:1fr}}
+label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+label input,label select,label textarea{color:var(--fg);font-size:14px}
+.note{border-left:3px solid var(--acc);padding:4px 10px;font-size:13px}
+.note small{color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:40px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Client Book</h1>
+    <div class="row tabs" id="tabs">
+      <button data-v="due" aria-pressed="true">Due</button>
+      <button data-v="all" aria-pressed="false">All</button>
+      <button data-v="owner" aria-pressed="false">Owners</button>
+      <button data-v="tenant" aria-pressed="false">Tenants</button>
+      <button data-v="buyer" aria-pressed="false">Buyers</button>
+    </div>
+    <input id="q" placeholder="Search name, unit, phone…" style="flex:1;min-width:160px">
+    <button class="p" id="add">+ Contact</button>
+    <button id="exp">Export CSV</button>
+    <label style="display:inline"><input type="file" id="imp" accept=".csv" hidden><span class="tag" style="cursor:pointer;padding:7px 12px">Import CSV</span></label>
+  </div>
+</header>
+<main>
+  <div class="stats" id="stats"></div>
+  <div class="list" id="list"></div>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="f">
+    <div class="dh"><b id="dt">Contact</b><button value="cancel">✕</button></div>
+    <div class="db">
+      <label>Name<input name="name" required></label>
+      <div class="g2">
+        <label>Role<select name="role"><option>owner</option><option>tenant</option><option>buyer</option><option>agent</option></select></label>
+        <label>Stage<select name="stage"><option>New lead</option><option>Warm</option><option>Hot</option><option>Offer</option><option>Rental listing</option><option>Seller – listing</option><option>Nurture</option><option>Cold</option><option>Closed</option></select></label>
+        <label>Phone<input name="phone"></label>
+        <label>Email<input name="email" type="email"></label>
+        <label>Community<input name="community" placeholder="e.g. Harmony 3"></label>
+        <label>Budget / asking (AED)<input name="budget" type="number"></label>
+        <label>Next follow-up<input name="due" type="date"></label>
+        <label>Follow up every (days)<input name="interval" type="number" min="1" value="7"></label>
+        <label>Lease ends<input name="lease" type="date"></label>
+        <label>Last contact<input name="last" type="date"></label>
+      </div>
+      <label>Unit / summary<input name="unit" placeholder="Villa 107 · 4-bed · leased to Dec 2026"></label>
+      <label>Add note<textarea name="newnote" rows="2" placeholder="Called – tenant renewing…"></textarea></label>
+      <div id="notes" class="list"></div>
+    </div>
+    <div class="dh">
+      <button type="button" id="del" style="color:var(--bad)">Delete</button>
+      <div class="row"><button type="button" id="done">Done – next follow-up</button><button class="p" id="save" value="save">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const KEY='clientbook.v1';
+const today=()=>new Date().toISOString().slice(0,10);
+const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);
+  const w=x.getDay();if(w===6)x.setDate(x.getDate()+2);if(w===0)x.setDate(x.getDate()+1); // skip weekends
+  return x.toISOString().slice(0,10)};
+let db=[];try{db=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){};render()};
+let view='due',cur=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function render(){
+  const q=$('#q').value.toLowerCase(),t=today();
+  let rows=db.filter(c=>!q||[c.name,c.unit,c.phone,c.email,c.community].join(' ').toLowerCase().includes(q));
+  if(view==='due')rows=rows.filter(c=>c.due&&c.due<=t&&c.stage!=='Closed');
+  else if(view!=='all')rows=rows.filter(c=>c.role===view);
+  rows.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const over=db.filter(c=>c.due&&c.due<t&&c.stage!=='Closed').length;
+  const tod=db.filter(c=>c.due===t).length;
+  const hot=db.filter(c=>['Hot','Offer'].includes(c.stage)).length;
+  const list=db.filter(c=>['Rental listing','Seller – listing'].includes(c.stage)).length;
+  $('#stats').innerHTML=[['Contacts',db.length],['Overdue',over],['Due today',tod],['Hot / offer',hot],['Listings',list]]
+    .map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+  $('#list').innerHTML=rows.length?rows.map(c=>{
+    const cls=c.due&&c.due<t?'over':c.due===t?'today':'';
+    return `<div class="c" data-id="${c.id}"><div class="n">${esc(c.name)}</div><div class="due ${cls}">${esc(c.due||'—')}</div>
+    <div class="u">${esc(c.unit||c.community||'')}${c.phone?' · '+esc(c.phone):''}</div><div><span class="tag">${esc(c.stage||'')}</span></div></div>`}).join('')
+    :`<div class="empty">${view==='due'?'Nothing due. Go win new stock.':'No contacts yet. Add one or import a CSV.'}</div>`;
+}
+function open(c){
+  cur=c||{id:crypto.randomUUID(),notes:[],interval:7,role:'owner',stage:'New lead',created:Date.now()};
+  const f=$('#f');
+  for(const el of f.elements)if(el.name&&el.name!=='newnote')el.value=cur[el.name]??'';
+  f.newnote.value='';
+  $('#dt').textContent=c?c.name:'New contact';
+  $('#del').hidden=!c;
+  $('#notes').innerHTML=(cur.notes||[]).slice().reverse().map(n=>`<div class="note"><small>${esc(n.d)}</small><br>${esc(n.t)}</div>`).join('');
+  $('#dlg').showModal();
+}
+function collect(){
+  const f=$('#f');
+  for(const el of f.elements)if(el.name&&el.name!=='newnote')cur[el.name]=el.type==='number'?(el.value===''?'':+el.value):el.value;
+  if(f.newnote.value.trim()){cur.notes=cur.notes||[];cur.notes.push({d:today(),t:f.newnote.value.trim()});cur.last=today()}
+  const i=db.findIndex(x=>x.id===cur.id);if(i<0)db.push(cur);else db[i]=cur;
+}
+$('#save').onclick=e=>{if(!$('#f').name.value)return;collect();save()};
+$('#done').onclick=()=>{collect();cur.last=today();cur.due=addDays(today(),+cur.interval||7);save();$('#dlg').close()};
+$('#del').onclick=()=>{if(!$('#del').dataset.sure){$('#del').dataset.sure=1;$('#del').textContent='Tap again to delete';return}
+  db=db.filter(x=>x.id!==cur.id);delete $('#del').dataset.sure;$('#del').textContent='Delete';save();$('#dlg').close()};
+$('#list').onclick=e=>{const el=e.target.closest('.c');if(el)open(db.find(c=>c.id===el.dataset.id))};
+$('#add').onclick=()=>open();
+$('#q').oninput=render;
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;
+  for(const x of $('#tabs').children)x.setAttribute('aria-pressed',x===b);render()};
+
+const COLS=['name','role','stage','phone','email','community','unit','budget','due','interval','lease','last','notes'];
+$('#exp').onclick=()=>{
+  const csv=[COLS.join(',')].concat(db.map(c=>COLS.map(k=>{let v=k==='notes'?(c.notes||[]).map(n=>n.d+': '+n.t).join(' | '):c[k]??'';
+    return '"'+String(v).replace(/"/g,'""')+'"'}).join(','))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='client-book.csv';a.click();
+};
+function parseCSV(t){const r=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'&&t[i+1]==='"'){f+='"';i++}else if(ch==='"')q=false;else f+=ch}
+    else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'){row.push(f);r.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}
+  if(f||row.length){row.push(f);r.push(row)}return r}
+$('#imp').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const [h,...rows]=parseCSV(await file.text());const H=h.map(x=>x.trim().toLowerCase());
+  for(const r of rows){if(!r.join(''))continue;const c={id:crypto.randomUUID(),notes:[],created:Date.now()};
+    H.forEach((k,i)=>{if(k==='notes'&&r[i])c.notes=[{d:today(),t:r[i]}];else if(COLS.includes(k))c[k]=r[i]});
+    c.interval=+c.interval||7;db.push(c)}
+  save();e.target.value='';
+};
+render();
+</script>
+</body>
+</html>
